@@ -114,11 +114,14 @@ end isCapsLockOn
 on inputSourceOK()
 	set currentInputSource to getInputSource()
 	set okLayouts to {"com.apple.keylayout.ABC", "com.apple.keylayout.US", "ABC", "US", "U.S."}
-	if okLayouts contains currentInputSource then return true
-	set userChoice to display dialog ¬
-		"CẢNH BÁO BỘ GÕ: Hệ thống nhận diện [" & currentInputSource & "]" & return & return & ¬
-		"Nếu đang bật Tiếng Việt, text sẽ bị loạn dấu. Hãy chuyển về US/ABC!" with title "Kiểm tra bộ gõ" buttons {"Hủy", "Vẫn gõ"} default button "Hủy" with icon caution
-	return button returned of userChoice is "Vẫn gõ"
+	-- Không đọc được bộ gõ thì cho qua, tránh chặn nhầm
+	if okLayouts contains currentInputSource or currentInputSource is "Không xác định" then return true
+	-- Đang bật Tiếng Việt / bộ gõ khác: báo lỗi rồi thoát. Tắt Tiếng Việt xong bấm lại phím tắt.
+	activate
+	display dialog ¬
+		"Đang bật bộ gõ [" & currentInputSource & "]." & return & return & ¬
+		"Hãy TẮT Tiếng Việt (chuyển về ABC / U.S.) rồi bấm lại phím tắt." with title "Sai bộ gõ" buttons {"OK"} default button "OK" with icon stop
+	return false
 end inputSourceOK
 on getInputSource()
 	try
@@ -138,6 +141,8 @@ on speedProfiles()
 end speedProfiles
 -- Hộp chọn tốc độ, luôn chọn sẵn chế độ nhanh nhất (bấm Enter là chạy). Trả về index, 0 nếu Hủy.
 on pickProfile(profiles)
+	-- Mở qua phím tắt Shortcuts thì app không tự lên trước -> phải activate, không thì Enter không ăn
+	activate
 	set picked to choose from list profiles with title "Tốc độ gõ" with prompt "Mạng tới máy ảo đang thế nào?" default items {item 1 of profiles}
 	if picked is false then return 0
 	set picked to item 1 of picked
@@ -148,6 +153,7 @@ on pickProfile(profiles)
 end pickProfile
 -- Hộp xác nhận + bắt tắt Caps Lock. Trả về false nếu Hủy.
 on confirmStart(profileName, lineCount, totalChars, estSec, unsupported, appTitle)
+	activate
 	if totalChars = 0 then
 		display dialog "Clipboard đang trống (hoặc không phải text)." with title appTitle buttons {"OK"} default button "OK" with icon stop
 		return false

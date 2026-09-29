@@ -7,13 +7,17 @@ Hai script "gõ" lại nội dung đang có trong clipboard vào nơi không cho
 | **Viettel (VT)** | [script/autotype_vt.applescript](script/autotype_vt.applescript) | `System Events` → `keystroke` (từng ký tự hoặc theo cụm) | Web console / trình duyệt |
 | **VNPT** | [script/autotype_vnpt.applescript](script/autotype_vnpt.applescript) | Gửi **mã phím vật lý** (CGEvent, chương trình Swift nhỏ) | Máy ảo / remote desktop "nuốt" `keystroke` thường |
 
-Hai script cùng một luồng và cùng giao diện:
+### Cách dùng (hai script giống nhau)
 
-1. Kiểm tra bộ gõ (phải là **ABC / U.S.**)
-2. Chọn tốc độ theo tình trạng mạng (luôn chọn sẵn **Siêu nhanh**, bấm Enter là chạy)
-3. Hộp xác nhận: số dòng, số ký tự, **thời gian ước tính**, cảnh báo nếu có ký tự không gõ được
-4. Đếm ngược 3s để bạn click vào máy ảo, sau đó bắt đầu gõ
-5. Gõ xong hoặc bị dừng thì hiện thông báo (dừng ở dòng nào, mất bao lâu)
+1. **Copy** đoạn văn bản.
+2. Bấm **phím tắt** (cài ở Bước 3).
+3. **Enter**: hộp chọn tốc độ đã chọn sẵn *Siêu nhanh*.
+4. **Enter**: bấm *Bắt đầu* trong hộp xác nhận (hộp này hiện số dòng, số ký tự, thời gian ước tính, cảnh báo nếu có ký tự không gõ được).
+5. Trong **3 giây**, click vào ô cần gõ trong máy ảo. Script bắt đầu gõ, xong thì hiện thông báo.
+
+Nếu đang bật **Tiếng Việt** (Telex/VNI…), script báo lỗi **"Sai bộ gõ"** rồi thoát ngay. Bấm Enter đóng thông báo, chuyển bộ gõ về ABC / U.S., rồi **bấm lại phím tắt**.
+
+Các trường hợp khác cũng chỉ báo lỗi rồi dừng: clipboard trống, hoặc Caps Lock đang bật (tắt Caps Lock rồi bấm *Thử lại*).
 
 ### Cách DỪNG
 
@@ -133,7 +137,7 @@ Muốn đổi chế độ chọn sẵn thì sửa `item 1 of profiles` trong `pi
 
 | Hiện tượng | Cách xử lý |
 |---|---|
-| "CẢNH BÁO BỘ GÕ" | Chuyển input source sang ABC hoặc U.S. |
+| "Sai bộ gõ" | Tắt Tiếng Việt (chuyển về ABC / U.S.) rồi bấm lại phím tắt |
 | Hộp "Caps Lock đang BẬT" | Tắt Caps Lock rồi bấm *Thử lại* |
 | "Clipboard đang trống" | Copy lại text (ảnh / file không dùng được) |
 | Bấm Bắt đầu nhưng không gõ gì | Thiếu quyền Accessibility → Bước 2, tắt/bật lại quyền cho app |
