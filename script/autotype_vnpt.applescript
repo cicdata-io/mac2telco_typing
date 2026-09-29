@@ -5,7 +5,6 @@ use scripting additions
 -- ============ CONFIG ============
 property startDelay : 3 -- đếm ngược trước khi gõ (s)
 property breatherEvery : 150 -- cứ N ký tự thì nghỉ dài 1 lần cho remote xả buffer
-property prefKey : "vnpt.speed" -- nhớ chế độ tốc độ lần trước (defaults domain vn.autotype)
 -- Các giá trị dưới được gán lại theo chế độ chọn lúc chạy
 property charDelay : 0.04 -- nghỉ sau mỗi ký tự (s)
 property lineDelay : 0.35 -- nghỉ sau Enter (s)
@@ -21,8 +20,8 @@ on run
 	-- 1) Kiểm tra bộ gõ
 	if not inputSourceOK() then return
 	-- 2) Chọn tốc độ theo tình trạng mạng
-	set profiles to {"Siêu nhanh – ~400 ký tự/s (máy local, LAN)", "Nhanh – ~180 ký tự/s", "Vừa – ~90 ký tự/s (khuyên dùng)", "Chậm – ~35 ký tự/s (mạng yếu)", "Rất chậm – ~12 ký tự/s (mạng rất lag)"}
-	set idx to pickProfile(profiles, prefKey, 3)
+	set profiles to speedProfiles()
+	set idx to pickProfile(profiles)
 	if idx = 0 then return
 	--            charDelay lineDelay shiftExtra breather keyHold shiftHold
 	if idx = 1 then
@@ -248,23 +247,17 @@ on getInputSource()
 	end try
 	return src
 end getInputSource
--- Hộp chọn tốc độ, mặc định là chế độ dùng lần trước (lần đầu: defaultIdx). Trả về index, 0 nếu Hủy.
-on pickProfile(profiles, key, defaultIdx)
-	set lastIdx to defaultIdx
-	try
-		set lastIdx to (do shell script "defaults read vn.autotype " & key) as integer
-	end try
-	if lastIdx < 1 or lastIdx > (count of profiles) then set lastIdx to defaultIdx
-	set picked to choose from list profiles with title "Tốc độ gõ" with prompt "Mạng tới máy ảo đang thế nào?" default items {item lastIdx of profiles}
+-- 5 chế độ tốc độ, dùng chung cho VT và VNPT (giá trị cụ thể nằm ở setProfile của từng script)
+on speedProfiles()
+	return {"Siêu nhanh – ~400 ký tự/s (máy local, LAN)", "Nhanh – ~180 ký tự/s", "Vừa – ~90 ký tự/s", "Chậm – ~35 ký tự/s (mạng yếu)", "Rất chậm – ~12 ký tự/s (mạng rất lag)"}
+end speedProfiles
+-- Hộp chọn tốc độ, luôn chọn sẵn chế độ nhanh nhất (bấm Enter là chạy). Trả về index, 0 nếu Hủy.
+on pickProfile(profiles)
+	set picked to choose from list profiles with title "Tốc độ gõ" with prompt "Mạng tới máy ảo đang thế nào?" default items {item 1 of profiles}
 	if picked is false then return 0
 	set picked to item 1 of picked
 	repeat with i from 1 to count of profiles
-		if item i of profiles is picked then
-			try
-				do shell script "defaults write vn.autotype " & key & " -int " & i
-			end try
-			return i
-		end if
+		if item i of profiles is picked then return i
 	end repeat
 	return 0
 end pickProfile

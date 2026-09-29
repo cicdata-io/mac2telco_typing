@@ -10,7 +10,7 @@ Hai script "gõ" lại nội dung đang có trong clipboard vào nơi không cho
 Hai script cùng một luồng và cùng giao diện:
 
 1. Kiểm tra bộ gõ (phải là **ABC / U.S.**)
-2. Chọn tốc độ theo tình trạng mạng (**tự nhớ lựa chọn lần trước**)
+2. Chọn tốc độ theo tình trạng mạng (luôn chọn sẵn **Siêu nhanh**, bấm Enter là chạy)
 3. Hộp xác nhận: số dòng, số ký tự, **thời gian ước tính**, cảnh báo nếu có ký tự không gõ được
 4. Đếm ngược 3s để bạn click vào máy ảo, sau đó bắt đầu gõ
 5. Gõ xong hoặc bị dừng thì hiện thông báo (dừng ở dòng nào, mất bao lâu)
@@ -33,29 +33,23 @@ Hai script cùng một luồng và cùng giao diện:
 
 ## Chọn tốc độ
 
-**VT** (4 chế độ, mặc định *Chậm*):
+Hai script dùng **chung 5 chế độ, cùng tên, cùng tốc độ mục tiêu**. Hộp chọn luôn chọn sẵn *Siêu nhanh*.
+Tốc độ trong bảng là ước tính, không tính phần nghỉ sau Enter và nghỉ dài.
 
-| Chế độ | Cách gõ |
-|---|---|
-| Nhanh – mạng tốt | cụm 12 ký tự, nghỉ 30ms |
-| Vừa | cụm 4 ký tự, nghỉ 50ms |
-| **Chậm – mạng yếu (khuyên dùng)** | 1 ký tự / 40ms, nghỉ thêm 40ms sau ký tự cần Shift |
-| Rất chậm – mạng rất lag | 1 ký tự / 100ms |
+| Chế độ | ~ký tự/giây | 1000 ký tự | VT (keystroke) | VNPT (mã phím) |
+|---|---|---|---|---|
+| **Siêu nhanh – máy local, LAN** (mặc định) | ~400 | ~3s | cụm 24 ký tự, không nghỉ | 1ms/ký tự, giữ phím 1ms |
+| Nhanh | ~180 | ~6s | cụm 8 ký tự, nghỉ 10ms | 3ms/ký tự, giữ phím 2ms |
+| Vừa | ~90 | ~12s | cụm 3 ký tự, nghỉ 10ms | 8ms/ký tự, giữ phím 3ms |
+| Chậm – mạng yếu | ~35 | ~30s | 1 ký tự / lần, +20ms nếu cần Shift | 25ms/ký tự, +20ms nếu cần Shift |
+| Rất chậm – mạng rất lag | ~12 | ~1.5 phút | 1 ký tự / 65ms, +60ms nếu cần Shift | 80ms/ký tự, +60ms nếu cần Shift |
 
-**VNPT** (5 chế độ, mặc định *Vừa*). Tốc độ là lý thuyết, không tính phần nghỉ sau Enter và nghỉ dài:
-
-| Chế độ | ~ký tự/giây | 1000 ký tự mất |
-|---|---|---|
-| Siêu nhanh – máy local, LAN | ~400 | ~3s |
-| Nhanh | ~180 | ~6s |
-| **Vừa (khuyên dùng)** | ~90 | ~12s |
-| Chậm – mạng yếu | ~35 | ~30s |
-| Rất chậm – mạng rất lag | ~12 | ~1.5 phút |
+Vì sao cấu hình 2 bên khác nhau: mỗi lệnh `keystroke` của System Events tốn khoảng **17ms** dù gõ 1 hay 24 ký tự (đo trên máy thật). VT muốn nhanh thì phải bắn theo cụm lớn. VNPT gửi từng phím trực tiếp nên gần như không tốn thêm thời gian.
 
 VNPT **giữ Shift liên tục** qua cả chuỗi chữ hoa / ký hiệu (vd. `HELLO`, `{}`), không nhấn/nhả Shift cho từng ký tự nên gõ code nhanh hơn hẳn.
 
 Cả hai đều nghỉ dài sau mỗi 150 ký tự để remote kịp xả buffer (ở các chế độ nhanh nhất thì không nghỉ).
-**Mẹo:** thử chế độ nhanh nhất trước. Nếu sót ký tự hoặc sai hoa/thường thì lùi xuống 1 bậc. Script nhớ lựa chọn cho lần sau.
+**Mẹo:** thử chế độ nhanh nhất trước. Nếu sót ký tự hoặc sai hoa/thường thì lùi xuống 1 bậc (chọn bằng mũi tên ↓ trong hộp chọn).
 
 ---
 
@@ -123,14 +117,15 @@ Mọi thông số nằm ở phần `CONFIG` đầu file, và trong `setProfile(.
 
 - `startDelay`: thời gian đếm ngược (mặc định 3s)
 - `breatherEvery`: cứ bao nhiêu ký tự thì nghỉ dài 1 lần (mặc định 150)
-- **VT**: `setProfile(chunkSize, chunkDelay, lineDelay, shiftExtra, breatherDelay)`
+- **VT**: `setProfile(chunkSize, chunkDelay, lineDelay, shiftExtra, breatherDelay)`. `shiftExtra` chỉ có tác dụng khi `chunkSize = 1`.
+- Tên 5 chế độ nằm trong `speedProfiles()` ở phần chung. Muốn đổi tên thì sửa ở **cả 2 file** cho đồng bộ.
 - **VNPT**: `setProfile(charDelay, lineDelay, shiftExtra, breatherDelay, keyHold, shiftHold)`, đơn vị giây. `keyHold` là thời gian giữ mỗi phím, `shiftHold` là thời gian chờ sau khi nhấn Shift.
 
 Mạng lag, sót ký tự hoặc sai hoa/thường thì tăng `chunkDelay`/`charDelay` và `shiftExtra`.
 
 **VNPT:** code Swift nằm trong handler `swiftSource()`, dạng chuỗi AppleScript, nên mọi `"` và `\` phải escape thành `\"` và `\\`. Sửa code Swift xong thì script tự biên dịch lại ở lần chạy sau (cache theo hash của code).
 
-Chế độ tốc độ đã chọn được lưu ở `defaults read vn.autotype`. Xoá bằng `defaults delete vn.autotype`.
+Muốn đổi chế độ chọn sẵn thì sửa `item 1 of profiles` trong `pickProfile()` (ở cả 2 file).
 
 ---
 

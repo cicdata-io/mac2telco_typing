@@ -4,7 +4,6 @@ use scripting additions
 -- ============ CONFIG ============
 property startDelay : 3 -- đếm ngược trước khi gõ (s)
 property breatherEvery : 150 -- cứ N ký tự thì nghỉ dài 1 lần cho remote xả buffer
-property prefKey : "vt.profile" -- nhớ chế độ tốc độ lần trước (defaults domain vn.autotype)
 -- Các giá trị dưới được gán lại theo chế độ chọn lúc chạy
 property chunkSize : 1 -- số ký tự mỗi lần bắn
 property chunkDelay : 0.05 -- nghỉ giữa các lần bắn (s)
@@ -12,6 +11,7 @@ property lineDelay : 0.3 -- nghỉ sau Enter (s)
 property shiftExtra : 0.04 -- nghỉ thêm sau ký tự cần Shift (s)
 property breatherDelay : 0.6 -- thời gian nghỉ dài (s)
 property typedCount : 0
+property keystrokeCost : 0.017 -- thời gian 1 lệnh keystroke của System Events (đo thực tế, s)
 property shiftChars : "~!@#$%^&*()_+{}|:\"<>?ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 -- DỪNG: bật Caps Lock, hoặc giữ Fn / 🌐
 on run
@@ -19,24 +19,28 @@ on run
 	-- 1) Kiểm tra bộ gõ
 	if not inputSourceOK() then return
 	-- 2) Chọn tốc độ theo tình trạng mạng
-	set profiles to {"Nhanh – mạng tốt", "Vừa", "Chậm – mạng yếu (khuyên dùng)", "Rất chậm – mạng rất lag"}
-	set idx to pickProfile(profiles, prefKey, 3)
+	set profiles to speedProfiles()
+	set idx to pickProfile(profiles)
 	if idx = 0 then return
+	-- Mỗi lệnh keystroke tốn ~17ms dù gõ bao nhiêu ký tự -> muốn nhanh phải bắn theo cụm lớn
+	--            chunkSize chunkDelay lineDelay shiftExtra breather
 	if idx = 1 then
-		setProfile(12, 0.03, 0.08, 0, 0.2)
+		setProfile(24, 0, 0.01, 0, 0)
 	else if idx = 2 then
-		setProfile(4, 0.05, 0.2, 0.02, 0.4)
+		setProfile(8, 0.01, 0.025, 0, 0)
 	else if idx = 3 then
-		setProfile(1, 0.04, 0.35, 0.04, 0.6)
+		setProfile(3, 0.01, 0.06, 0, 0.2)
+	else if idx = 4 then
+		setProfile(1, 0.01, 0.25, 0.02, 0.5)
 	else
-		setProfile(1, 0.1, 0.6, 0.08, 1.0)
+		setProfile(1, 0.065, 0.6, 0.06, 1.0)
 	end if
 	-- 3) Đọc clipboard + ước tính thời gian
 	set clipboardText to normalizeText(the clipboard as text)
 	set textLines to paragraphs of clipboardText
 	set lineCount to count of textLines
 	set totalChars to count of clipboardText
-	set estSec to (totalChars / chunkSize) * chunkDelay + lineCount * lineDelay + (totalChars div breatherEvery) * breatherDelay
+	set estSec to (totalChars / chunkSize) * (chunkDelay + keystrokeCost) + totalChars * 0.002 + lineCount * (lineDelay + keystrokeCost) + (totalChars div breatherEvery) * breatherDelay
 	set estSec to round estSec rounding up
 	if not confirmStart(item idx of profiles, lineCount, totalChars, estSec, countUnsupported(clipboardText), "AutoType VT") then return
 	set t0 to current date
@@ -128,23 +132,17 @@ on getInputSource()
 	end try
 	return src
 end getInputSource
--- Hộp chọn tốc độ, mặc định là chế độ dùng lần trước (lần đầu: defaultIdx). Trả về index, 0 nếu Hủy.
-on pickProfile(profiles, key, defaultIdx)
-	set lastIdx to defaultIdx
-	try
-		set lastIdx to (do shell script "defaults read vn.autotype " & key) as integer
-	end try
-	if lastIdx < 1 or lastIdx > (count of profiles) then set lastIdx to defaultIdx
-	set picked to choose from list profiles with title "Tốc độ gõ" with prompt "Mạng tới máy ảo đang thế nào?" default items {item lastIdx of profiles}
+-- 5 chế độ tốc độ, dùng chung cho VT và VNPT (giá trị cụ thể nằm ở setProfile của từng script)
+on speedProfiles()
+	return {"Siêu nhanh – ~400 ký tự/s (máy local, LAN)", "Nhanh – ~180 ký tự/s", "Vừa – ~90 ký tự/s", "Chậm – ~35 ký tự/s (mạng yếu)", "Rất chậm – ~12 ký tự/s (mạng rất lag)"}
+end speedProfiles
+-- Hộp chọn tốc độ, luôn chọn sẵn chế độ nhanh nhất (bấm Enter là chạy). Trả về index, 0 nếu Hủy.
+on pickProfile(profiles)
+	set picked to choose from list profiles with title "Tốc độ gõ" with prompt "Mạng tới máy ảo đang thế nào?" default items {item 1 of profiles}
 	if picked is false then return 0
 	set picked to item 1 of picked
 	repeat with i from 1 to count of profiles
-		if item i of profiles is picked then
-			try
-				do shell script "defaults write vn.autotype " & key & " -int " & i
-			end try
-			return i
-		end if
+		if item i of profiles is picked then return i
 	end repeat
 	return 0
 end pickProfile
