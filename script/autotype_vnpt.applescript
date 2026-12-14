@@ -35,16 +35,12 @@ on run
 	else
 		setProfile(0.08, 0.6, 0.06, 1.0, 0.005, 0.015)
 	end if
-	-- 3) Đọc clipboard (qua Swift để đếm đúng như lúc gõ) + ước tính thời gian
+	-- 3) Đọc clipboard (qua Swift để đếm đúng như lúc gõ)
 	set stats to splitText(do shell script quoted form of typer & " stats", "|")
 	set totalChars to (item 1 of stats) as integer
 	set lineCount to (item 2 of stats) as integer
-	set shiftCount to (item 3 of stats) as integer
-	set shiftRuns to (item 4 of stats) as integer -- Shift được giữ qua cả chuỗi -> chỉ tốn thời gian mỗi lần nhấn/nhả
 	set unsupported to (item 5 of stats) as integer
-	set estSec to totalChars * (charDelay + keyHold) + lineCount * lineDelay + shiftCount * shiftExtra + shiftRuns * (shiftHold * 1.5 + keyHold) + (totalChars div breatherEvery) * breatherDelay
-	set estSec to round estSec rounding up
-	if not confirmStart(item idx of profiles, lineCount, totalChars, estSec, unsupported, "AutoType VNPT") then return
+	if not confirmStart(item idx of profiles, lineCount, totalChars, unsupported, "AutoType VNPT") then return
 	set t0 to current date
 	delay startDelay
 	-- 4) Gõ
@@ -268,7 +264,7 @@ on pickProfile(profiles)
 	return 0
 end pickProfile
 -- Hộp xác nhận + bắt tắt Caps Lock. Trả về false nếu Hủy.
-on confirmStart(profileName, lineCount, totalChars, estSec, unsupported, appTitle)
+on confirmStart(profileName, lineCount, totalChars, unsupported, appTitle)
 	activate
 	if totalChars = 0 then
 		display dialog "Clipboard đang trống (hoặc không phải text)." with title appTitle buttons {"OK"} default button "OK" with icon stop
@@ -279,7 +275,7 @@ on confirmStart(profileName, lineCount, totalChars, estSec, unsupported, appTitl
 	try
 		display dialog ¬
 			"Chế độ: " & profileName & return & ¬
-			lineCount & " dòng, " & totalChars & " ký tự, ước tính ~" & estSec & "s." & return & warn & return & ¬
+			lineCount & " dòng, " & totalChars & " ký tự." & return & warn & return & ¬
 			"Bật CAPS LOCK (hoặc giữ Fn / 🌐) bất cứ lúc nào để DỪNG." & return & ¬
 			"Nhấn 'Bắt đầu', bạn có " & startDelay & "s để click vào máy ảo." with title appTitle buttons {"Hủy", "Bắt đầu"} default button "Bắt đầu" cancel button "Hủy"
 		-- Caps Lock đang bật thì script sẽ dừng ngay, nên bắt tắt trước

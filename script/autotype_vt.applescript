@@ -11,7 +11,6 @@ property lineDelay : 0.3 -- nghỉ sau Enter (s)
 property shiftExtra : 0.04 -- nghỉ thêm sau ký tự cần Shift (s)
 property breatherDelay : 0.6 -- thời gian nghỉ dài (s)
 property typedCount : 0
-property keystrokeCost : 0.017 -- thời gian 1 lệnh keystroke của System Events (đo thực tế, s)
 property shiftChars : "~!@#$%^&*()_+{}|:\"<>?ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 -- DỪNG: bật Caps Lock, hoặc giữ Fn / 🌐
 on run
@@ -35,14 +34,12 @@ on run
 	else
 		setProfile(1, 0.065, 0.6, 0.06, 1.0)
 	end if
-	-- 3) Đọc clipboard + ước tính thời gian
+	-- 3) Đọc clipboard
 	set clipboardText to normalizeText(the clipboard as text)
 	set textLines to paragraphs of clipboardText
 	set lineCount to count of textLines
 	set totalChars to count of clipboardText
-	set estSec to (totalChars / chunkSize) * (chunkDelay + keystrokeCost) + totalChars * 0.002 + lineCount * (lineDelay + keystrokeCost) + (totalChars div breatherEvery) * breatherDelay
-	set estSec to round estSec rounding up
-	if not confirmStart(item idx of profiles, lineCount, totalChars, estSec, countUnsupported(clipboardText), "AutoType VT") then return
+	if not confirmStart(item idx of profiles, lineCount, totalChars, countUnsupported(clipboardText), "AutoType VT") then return
 	set t0 to current date
 	delay startDelay
 	-- 4) Gõ (Enter chỉ bấm GIỮA các dòng -> giữ đúng xuống dòng như text gốc)
@@ -152,7 +149,7 @@ on pickProfile(profiles)
 	return 0
 end pickProfile
 -- Hộp xác nhận + bắt tắt Caps Lock. Trả về false nếu Hủy.
-on confirmStart(profileName, lineCount, totalChars, estSec, unsupported, appTitle)
+on confirmStart(profileName, lineCount, totalChars, unsupported, appTitle)
 	activate
 	if totalChars = 0 then
 		display dialog "Clipboard đang trống (hoặc không phải text)." with title appTitle buttons {"OK"} default button "OK" with icon stop
@@ -163,7 +160,7 @@ on confirmStart(profileName, lineCount, totalChars, estSec, unsupported, appTitl
 	try
 		display dialog ¬
 			"Chế độ: " & profileName & return & ¬
-			lineCount & " dòng, " & totalChars & " ký tự, ước tính ~" & estSec & "s." & return & warn & return & ¬
+			lineCount & " dòng, " & totalChars & " ký tự." & return & warn & return & ¬
 			"Bật CAPS LOCK (hoặc giữ Fn / 🌐) bất cứ lúc nào để DỪNG." & return & ¬
 			"Nhấn 'Bắt đầu', bạn có " & startDelay & "s để click vào máy ảo." with title appTitle buttons {"Hủy", "Bắt đầu"} default button "Bắt đầu" cancel button "Hủy"
 		-- Caps Lock đang bật thì script sẽ dừng ngay, nên bắt tắt trước
