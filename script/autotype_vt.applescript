@@ -39,7 +39,7 @@ on run
 	set textLines to paragraphs of clipboardText
 	set lineCount to count of textLines
 	set totalChars to count of clipboardText
-	if not confirmStart(item idx of profiles, lineCount, totalChars, countUnsupported(clipboardText), "AutoType VT") then return
+	if not confirmStart(item idx of profiles, lineCount, totalChars, "AutoType VT") then return
 	set t0 to current date
 	delay startDelay
 	-- 4) Gõ (Enter chỉ bấm GIỮA các dòng -> giữ đúng xuống dòng như text gốc)
@@ -149,18 +149,16 @@ on pickProfile(profiles)
 	return 0
 end pickProfile
 -- Hộp xác nhận + bắt tắt Caps Lock. Trả về false nếu Hủy.
-on confirmStart(profileName, lineCount, totalChars, unsupported, appTitle)
+on confirmStart(profileName, lineCount, totalChars, appTitle)
 	activate
 	if totalChars = 0 then
 		display dialog "Clipboard đang trống (hoặc không phải text)." with title appTitle buttons {"OK"} default button "OK" with icon stop
 		return false
 	end if
-	set warn to ""
-	if unsupported > 0 then set warn to return & "⚠️ " & unsupported & " ký tự ngoài bàn phím US (tiếng Việt có dấu, emoji…) có thể bị bỏ qua / sai." & return
 	try
 		display dialog ¬
 			"Chế độ: " & profileName & return & ¬
-			lineCount & " dòng, " & totalChars & " ký tự." & return & warn & return & ¬
+			lineCount & " dòng, " & totalChars & " ký tự." & return & return & ¬
 			"Bật CAPS LOCK (hoặc giữ Fn / 🌐) bất cứ lúc nào để DỪNG." & return & ¬
 			"Nhấn 'Bắt đầu', bạn có " & startDelay & "s để click vào máy ảo." with title appTitle buttons {"Hủy", "Bắt đầu"} default button "Bắt đầu" cancel button "Hủy"
 		-- Caps Lock đang bật thì script sẽ dừng ngay, nên bắt tắt trước
@@ -185,13 +183,3 @@ on normalizeText(t)
 	set AppleScript's text item delimiters to oldTID
 	return t
 end normalizeText
--- Đếm ký tự không gõ được bằng bàn phím US (ngoài ASCII in được, tab, xuống dòng)
-on countUnsupported(t)
-	if t is "" then return 0
-	set n to 0
-	repeat with c in ((id of t) as list)
-		set c to c as integer
-		if c > 126 or (c < 32 and c is not in {9, 10, 13}) then set n to n + 1
-	end repeat
-	return n
-end countUnsupported

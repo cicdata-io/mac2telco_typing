@@ -39,8 +39,7 @@ on run
 	set stats to splitText(do shell script quoted form of typer & " stats", "|")
 	set totalChars to (item 1 of stats) as integer
 	set lineCount to (item 2 of stats) as integer
-	set unsupported to (item 5 of stats) as integer
-	if not confirmStart(item idx of profiles, lineCount, totalChars, unsupported, "AutoType VNPT") then return
+	if not confirmStart(item idx of profiles, lineCount, totalChars, "AutoType VNPT") then return
 	set t0 to current date
 	delay startDelay
 	-- 4) Gõ
@@ -264,18 +263,16 @@ on pickProfile(profiles)
 	return 0
 end pickProfile
 -- Hộp xác nhận + bắt tắt Caps Lock. Trả về false nếu Hủy.
-on confirmStart(profileName, lineCount, totalChars, unsupported, appTitle)
+on confirmStart(profileName, lineCount, totalChars, appTitle)
 	activate
 	if totalChars = 0 then
 		display dialog "Clipboard đang trống (hoặc không phải text)." with title appTitle buttons {"OK"} default button "OK" with icon stop
 		return false
 	end if
-	set warn to ""
-	if unsupported > 0 then set warn to return & "⚠️ " & unsupported & " ký tự ngoài bàn phím US (tiếng Việt có dấu, emoji…) có thể bị bỏ qua / sai." & return
 	try
 		display dialog ¬
 			"Chế độ: " & profileName & return & ¬
-			lineCount & " dòng, " & totalChars & " ký tự." & return & warn & return & ¬
+			lineCount & " dòng, " & totalChars & " ký tự." & return & return & ¬
 			"Bật CAPS LOCK (hoặc giữ Fn / 🌐) bất cứ lúc nào để DỪNG." & return & ¬
 			"Nhấn 'Bắt đầu', bạn có " & startDelay & "s để click vào máy ảo." with title appTitle buttons {"Hủy", "Bắt đầu"} default button "Bắt đầu" cancel button "Hủy"
 		-- Caps Lock đang bật thì script sẽ dừng ngay, nên bắt tắt trước
